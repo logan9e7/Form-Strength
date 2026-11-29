@@ -36,3 +36,17 @@ const full={schemaVersion:1,profile:{},logs:[],foodEntries:[],activityEntries:[]
 assert.throws(()=>fullDB.importBackup(JSON.stringify({...backup,savedFoods:[{...food,id:'one-more'}]})));assert.equal(JSON.parse(large).logs.length,0);
 req('health-snapshots','DELETE',{});assert.deepEqual(req('health-snapshots'),{entries:[]});
 console.log('iOS record service: CRUD, restart, validation, atomic errors, profile preservation, bounded merge/import passed');
+// Custom habits survive profile edits and a file-backed service restart.
+req('profile','PUT',{...req('profile').profile,habitDefinitions:[{id:'habit-reading',label:'Read',archived:false}]});
+req('logs','PUT',{day:'2026-11-29',customHabits:{'habit-reading':true},checkinSlots:{morning:true}});
+req('logs','PUT',{day:'2026-11-29',waterMl:750});db=create(io);
+assert.equal(req('logs').logs.find(l=>l.day==='2026-11-29').customHabits['habit-reading'],true);
+assert.equal(req('logs').logs.find(l=>l.day==='2026-11-29').checkinSlots.morning,true);
+assert.equal(req('profile').profile.habitDefinitions[0].label,'Read');
+assert.throws(()=>req('profile','PUT',{habitDefinitions:[{id:'same',label:'a'},{id:'same',label:'b'}]}));
+console.log('iOS custom habit and check-in preservation passed');
+
+const restore={formatVersion:3,profile:{name:'Do not overwrite',completed:true,habitDefinitions:[{id:'habit-imported',label:'Imported habit',archived:false}]},logs:[{day:'2026-11-27',customHabits:{'habit-imported':true}}],foodEntries:[]};
+const keptName=req('profile').profile.name;db.importBackup(JSON.stringify(restore));assert.equal(req('profile').profile.name,keptName);assert(req('profile').profile.habitDefinitions.some(h=>h.id==='habit-imported'));assert(req('logs').logs.find(l=>l.day==='2026-11-27').customHabits['habit-imported']);
+const unchanged=disk;const crowded={...restore,profile:{habitDefinitions:Array.from({length:24},(_,i)=>({id:'habit-overflow-'+i,label:'Imported '+i}))}};assert.throws(()=>db.importBackup(JSON.stringify(crowded)));assert.equal(disk,unchanged);
+console.log('Custom habit restore merges names and preserves existing profile; overflow rolls back');

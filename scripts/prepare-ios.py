@@ -13,7 +13,7 @@ p = out / 'index.html'
 s = p.read_text().replace('src="/', 'src="./').replace('href="/', 'href="./')
 s = s.replace('<head>', '<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\' file:; script-src \'self\' file:; style-src \'self\' file: \'unsafe-inline\'; img-src \'self\' file: data:; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'"/>')
 s = s.replace('<script defer="" src="./food-reference.js">', '<script defer src="./ios-store.js"></script><script defer src="./ios-bridge.js"></script><script defer="" src="./food-reference.js">')
-s = s.replace('Health Connect', 'Apple Health').replace('Android 1.8.0', 'iOS 1.8.0')
+s = s.replace('Health Connect', 'Apple Health').replace('Android 1.9.0', 'iOS 1.9.0')
 s = s.replace("private SQLite database", "private, protected local records file")
 s = s.replace('use Android Settings → Apps → Form &amp; Strength → Storage → Clear storage, or uninstall', 'delete the app in iPhone Settings → General → iPhone Storage (offloading keeps app data)')
 s = s.replace('revoke Apple Health access in Android settings', 'revoke read access in the Health app')
@@ -28,6 +28,7 @@ s = s.replace('Connect your key using the Android dialog, encrypted on this phon
 s = s.replace('Your own Google AI Studio key is entered in an Android dialog, encrypted on this phone and excluded from backups. You approve each meal sent to Google. API charges and availability depend on your project.', 'Gemini and meal photos are not available in this iOS build. Use offline meal estimates or label values.')
 s = s.replace('Remove your Gemini key through Connections; revoke read access in the Health app.', 'Revoke read access in the Health app.')
 s = s.replace('an iPhone with Apple Health required.', 'Requires an iPhone with Apple Health.')
+s = re.sub(r'<p class="hint">Your records stay in.*?</p>', '<p class="hint">Your records stay in a private, protected local file on this iPhone. No app account, ads, analytics or server uploads. Core logging works offline. The records folder is excluded from automatic cloud backup. Health readings stay in memory and are excluded from exported files. Gemini and meal photos are unavailable in this iOS build. Delete the app to remove local records; offloading keeps them. Exported files are separate copies.</p>', s)
 p.write_text(s)
 # Apply platform terminology only to generated copies, preserving Android source.
 for asset in out.glob('*.js'):

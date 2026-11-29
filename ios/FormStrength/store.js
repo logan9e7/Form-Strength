@@ -16,12 +16,13 @@ function validate(key,o){obj(o);let p={};
   p={name:text(o,'name',40),completed:o.completed===true};optional(p,o,[['height',80,250],['startingWeight',30,250],['startingWaist',40,200],['goalWeight',30,250],['waterGoalMl',0,10000],['proteinGoalG',0,500],['age',18,100],['goalMonths',1,36],['onboardingVersion',1,1]]);
   for(const k of ['age','goalMonths'])if(p[k]!=null&&!Number.isInteger(p[k]))fail('Use whole '+k+'.');
   for(const[k,values]of Object.entries({sex:['female','male','unspecified'],goalMode:['lose','maintain','gain'],equipment:['bodyweight','dumbbells','gym']}))if(o[k]!=null){if(!values.includes(o[k]))fail('Check '+k+'.');p[k]=o[k];}
+  if(o.habitDefinitions!=null){if(!Array.isArray(o.habitDefinitions)||o.habitDefinitions.length>24)fail('Keep up to 24 habits.');const seen=new Set();p.habitDefinitions=o.habitDefinitions.map(h=>{const key=id(h);if(!habits.includes(key)&&!/^habit-[a-zA-Z0-9-]{1,70}$/.test(key))fail('Invalid habit ID.');if(seen.has(key))fail('Duplicate habit ID.');seen.add(key);return{id:key,label:text(h,'label',40,true),archived:h.archived===true}});}
   for(const[k,n]of [['cuisine',80],['supplements',120]])if(o[k]!=null)p[k]=text(o,k,n);return p;
  }
  if(key==='logs'){
   p={day:day(o),notes:text(o,'notes',1500),session:['A','B','C'].includes(o.session)?o.session:'A'};
   optional(p,o,[['weight',30,250],['waist',40,200],['steps',0,100000],['sleep',0,24],['waterMl',0,20000],['workoutActiveSeconds',0,86400],['workoutBreakSeconds',0,86400]]);
-  for(const k of ['workoutActiveSeconds','workoutBreakSeconds'])if(p[k]!=null&&!Number.isInteger(p[k]))fail('Use whole seconds.');for(const k of habits)p[k]=o[k]===true;return p;
+  for(const k of ['workoutActiveSeconds','workoutBreakSeconds'])if(p[k]!=null&&!Number.isInteger(p[k]))fail('Use whole seconds.');if(o.checkinSlots!=null){obj(o.checkinSlots);p.checkinSlots={};for(const k of ['morning','evening','night'])if(own(o.checkinSlots,k)){if(typeof o.checkinSlots[k]!=='boolean')fail('Invalid check-in status.');p.checkinSlots[k]=o.checkinSlots[k];}}for(const k of habits)p[k]=o[k]===true;if(o.customHabits!=null){obj(o.customHabits);if(Object.keys(o.customHabits).length>24)fail('Too many habits.');p.customHabits={};for(const[k,v]of Object.entries(o.customHabits)){if(!/^habit-[a-zA-Z0-9-]{1,70}$/.test(k)||typeof v!=='boolean')fail('Invalid custom habit.');p.customHabits[k]=v;}}return p;
  }
  p={id:id(o),name:text(o,'name',120,true)};if(key!=='savedFoods')p.day=day(o);
  if(key==='activityEntries'){
@@ -44,19 +45,19 @@ function create(io){
  function request(path,method='GET',body=''){
   if(path==='/api/health-snapshots'){if(method==='GET')return{entries:[]};if(method==='DELETE')return{ok:true};fail('Invalid operation.');}
   if(path==='/api/profile'){
-   if(method==='GET')return{profile:state.profile};if(method!=='PUT')fail('Invalid operation.');if(body.length>4000)fail('Profile too large.');const d=JSON.parse(body);obj(d);for(const k of ['age','sex','goalMode','goalMonths','cuisine','equipment','supplements','onboardingVersion'])if(!own(d,k)&&own(state.profile,k))d[k]=state.profile[k];const p=validate('profile',d),next=copy();next.profile=p;commit(next);return{profile:p};
+   if(method==='GET')return{profile:state.profile};if(method!=='PUT')fail('Invalid operation.');if(body.length>4000)fail('Profile too large.');const d=JSON.parse(body);obj(d);for(const k of ['age','sex','goalMode','goalMonths','cuisine','equipment','supplements','onboardingVersion','habitDefinitions'])if(!own(d,k)&&own(state.profile,k))d[k]=state.profile[k];const p=validate('profile',d),next=copy();next.profile=p;commit(next);return{profile:p};
   }
   const route=tables[path];if(!route)fail('Unknown operation.');const[key,out,pk]=route;if(method==='GET')return{[out]:state[key]};if(body.length>20000)fail('Entry too large.');const d=JSON.parse(body);obj(d);const next=copy();
   if(method==='DELETE'){const value=pk==='day'?day(d):id(d);next[key]=next[key].filter(e=>e[pk]!==value);commit(next);return{ok:true};}
   let input=[d];if(key==='activityEntries'){if(method!=='POST'||!Array.isArray(d.entries)||d.entries.length<1||d.entries.length>10)fail('Choose 1–10 activities.');input=d.entries;}else if(method==='PATCH'&&key==='logs'){
    const date=day(d),old=next.logs.find(e=>e.day===date)||{day:date};const p={...old};if(own(d,'waterDelta'))p.waterMl=(old.waterMl||0)+num(d,'waterDelta',1,2000);if(own(d,'toggle')){if(!habits.includes(d.toggle))fail('Unknown habit.');p[d.toggle]=!old[d.toggle];}if(!own(d,'waterDelta')&&!own(d,'toggle'))fail('Choose an action.');input=[p];
   }else if(method!=='PUT')fail('Invalid operation.');
-  const entries=input.map(e=>{const old=next[key].find(x=>x[pk]===e[pk])||{};for(const k of key==='logs'?['workoutActiveSeconds','workoutBreakSeconds']:key==='savedFoods'?['priceINR']:[])if(!own(e,k)&&own(old,k))e[k]=old[k];return validate(key,e)});
+  const entries=input.map(e=>{const old=next[key].find(x=>x[pk]===e[pk])||{};for(const k of key==='logs'?['workoutActiveSeconds','workoutBreakSeconds','customHabits','checkinSlots']:key==='savedFoods'?['priceINR']:[])if(!own(e,k)&&own(old,k))e[k]=old[k];return validate(key,e)});
   for(const e of entries){next[key]=next[key].filter(x=>x[pk]!==e[pk]);next[key].push(e);}if(next[key].length>limits[key])fail('Record capacity reached. Export a backup and remove old records.');next[key].sort((a,b)=>String(a[pk]).localeCompare(String(b[pk])));commit(next);return key==='activityEntries'?{entries}:{entry:entries[0],ok:true};
  }
  function importBackup(raw){if(new TextEncoder().encode(raw).length>5*1024*1024)fail('Backup exceeds 5 MB.');const b=JSON.parse(raw);obj(b);if(![1,2,3].includes(b.formatVersion))fail('Unsupported backup format.');const next=copy();let added=0;
   for(const[key,max]of Object.entries(limits)){if(b[key]==null&&key!=='logs'&&key!=='foodEntries')continue;if(!Array.isArray(b[key])||b[key].length>max)fail('Invalid '+key+'.');const pk=key==='logs'?'day':'id';const clean=b[key].map(e=>validate(key,e));const seen=new Set(next[key].map(e=>e[pk]));for(const e of clean)if(!seen.has(e[pk])){next[key].push(e);seen.add(e[pk]);added++;}if(next[key].length>max)fail('Too many '+key+'.');}
-  if(b.profile!=null){const p=validate('profile',b.profile);if(!next.profile.completed)next.profile=p;}commit(next);return'Imported '+added+' new entries. Existing entries were kept.';
+  if(b.profile!=null){const p=validate('profile',b.profile);if(!next.profile.completed)next.profile=p;else if(p.habitDefinitions){const defs=[...(next.profile.habitDefinitions||[])],seen=new Set(defs.map(h=>h.id));for(const h of p.habitDefinitions)if(!seen.has(h.id)){defs.push(h);seen.add(h.id);}if(defs.length>24)fail('Import would exceed 24 habits. No records were changed.');next.profile.habitDefinitions=defs;}}commit(next);return'Imported '+added+' new entries. Existing entries were kept.';
  }
  return{request,importBackup};
 }
