@@ -20,11 +20,14 @@ window.onIOSImport=event=>{
 // randomUUID is not exposed on all file origins. Never use Math.random for IDs.
 if(!crypto.randomUUID)crypto.randomUUID=()=>{const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;return [...a].map((n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('')};
 document.addEventListener('DOMContentLoaded',()=>{
+ const unavailable=['configureGemini','askGemini','captureMeal','hubCamera'];
  const rename=()=>{
+  for(const id of unavailable){const e=document.getElementById(id);if(e&&!e.disabled)e.disabled=true;}
+
   for(const id of ['healthBadge','healthMessage','homeSyncState','hubDeviceStatus','connectHealth']){const e=document.getElementById(id);if(!e)continue;let t=e.textContent.replaceAll('Health Connect','Apple Health').replace('Android 14+ required','Apple Health unavailable').replace('Access granted','Access requested').replace('No readings shared. Sync your fitness app, then retry.','No data shared, or read access is off. Check the Health app.');if(t!==e.textContent)e.textContent=t;}
  };
- const observer=new MutationObserver(rename);observer.observe(document.body,{subtree:true,childList:true,characterData:true});rename();
- for(const id of ['configureGemini','askGemini','captureMeal','hubCamera']){const e=document.getElementById(id);if(e){e.disabled=true;e.title='Optional Gemini and meal photos are not available in this iOS build.';}}
+ const observer=new MutationObserver(rename);observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled']});rename();
+ for(const id of unavailable){const e=document.getElementById(id);if(e){e.disabled=true;e.title='Optional Gemini and meal photos are not available in this iOS build.';}}
  for(const id of ['geminiConnectionStatus','cameraStatus','hubCameraStatus']){const e=document.getElementById(id);if(e)e.textContent='Not available in this iOS build. Offline meal estimates work.';}
  document.getElementById('healthMessage').insertAdjacentHTML('afterend','<p class="micro">iOS keeps read-permission decisions private. “Access requested” means the permission screen completed; it does not confirm access. Empty readings may mean no data or declined access. Total energy requires both active and resting energy; distance is walking/running distance.</p>');
 });

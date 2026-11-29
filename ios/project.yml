@@ -18,10 +18,11 @@ targets:
     sources:
       - path: FormStrength
         excludes: [Web, '*.js', Info.plist, FormStrength.entitlements, PrivacyInfo.xcprivacy]
-    resources:
       - path: FormStrength/Web
         type: folder
+        buildPhase: resources
       - path: FormStrength/PrivacyInfo.xcprivacy
+        buildPhase: resources
     info:
       path: FormStrength/Info.plist
       properties:
