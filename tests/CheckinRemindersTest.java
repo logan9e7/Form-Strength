@@ -13,6 +13,9 @@ public final class CheckinRemindersTest {
   defs.getJSONArray("habitDefinitions").put(new JSONObject().put("id","habit-read").put("label","Duplicate"));try{LocalStore.profile(defs);throw new AssertionError();}catch(IllegalArgumentException expected){}
   JSONObject log=new JSONObject().put("day","2026-11-29").put("customHabits",new JSONObject().put("habit-read",true)).put("checkinSlots",new JSONObject().put("morning",true));JSONObject valid=LocalStore.log(log);check(valid.getJSONObject("customHabits").getBoolean("habit-read"));check(valid.getJSONObject("checkinSlots").getBoolean("morning"));
   log.getJSONObject("customHabits").put("bad-id",true);try{LocalStore.log(log);throw new AssertionError();}catch(IllegalArgumentException expected){}
+  JSONObject previous=new JSONObject().put("name","Keep me").put("completed",true).put("habitDefinitions",new JSONArray().put(new JSONObject().put("id","habit-existing").put("label","Existing")));
+  JSONObject incoming=new JSONObject().put("name","Replace me").put("habitDefinitions",new JSONArray().put(new JSONObject().put("id","habit-imported").put("label","Imported")));
+  JSONObject merged=LocalStore.mergeHabitDefinitions(previous,incoming);check(merged.getString("name").equals("Keep me"));check(merged.getJSONArray("habitDefinitions").length()==2);
   System.out.println("Passed custom habit IDs/profile definitions, check-in status and local-time/DST scheduling validation.");
  }
 }

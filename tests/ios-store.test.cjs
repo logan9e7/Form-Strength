@@ -45,3 +45,8 @@ assert.equal(req('logs').logs.find(l=>l.day==='2026-11-29').checkinSlots.morning
 assert.equal(req('profile').profile.habitDefinitions[0].label,'Read');
 assert.throws(()=>req('profile','PUT',{habitDefinitions:[{id:'same',label:'a'},{id:'same',label:'b'}]}));
 console.log('iOS custom habit and check-in preservation passed');
+
+const restore={formatVersion:3,profile:{name:'Do not overwrite',completed:true,habitDefinitions:[{id:'habit-imported',label:'Imported habit',archived:false}]},logs:[{day:'2026-11-27',customHabits:{'habit-imported':true}}],foodEntries:[]};
+const keptName=req('profile').profile.name;db.importBackup(JSON.stringify(restore));assert.equal(req('profile').profile.name,keptName);assert(req('profile').profile.habitDefinitions.some(h=>h.id==='habit-imported'));assert(req('logs').logs.find(l=>l.day==='2026-11-27').customHabits['habit-imported']);
+const unchanged=disk;const crowded={...restore,profile:{habitDefinitions:Array.from({length:24},(_,i)=>({id:'habit-overflow-'+i,label:'Imported '+i}))}};assert.throws(()=>db.importBackup(JSON.stringify(crowded)));assert.equal(disk,unchanged);
+console.log('Custom habit restore merges names and preserves existing profile; overflow rolls back');

@@ -59,7 +59,7 @@ final class LocalStore extends SQLiteOpenHelper {
         if(data.has("onboardingVersion")&&!data.isNull("onboardingVersion")){double version=number(data,"onboardingVersion",1,1);p.put("onboardingVersion",version);}
         if(data.has("habitDefinitions")){
             JSONArray defs=data.getJSONArray("habitDefinitions");require(defs.length()<=24,"Keep up to 24 habits.");JSONArray clean=new JSONArray();Set<String> ids=new HashSet<>();
-            for(int i=0;i<defs.length();i++){JSONObject h=defs.getJSONObject(i);String id=foodId(h);require(ids.add(id),"Duplicate habit ID.");clean.put(new JSONObject().put("id",id).put("label",text(h,"label",40,true)).put("archived",Boolean.TRUE.equals(h.opt("archived"))));}p.put("habitDefinitions",clean);
+            for(int i=0;i<defs.length();i++){JSONObject h=defs.getJSONObject(i);String id=foodId(h);require(id.matches("workout|posture|walk|protein|vegetables|sugarFree|proteinShake|habit-[a-zA-Z0-9-]{1,70}"),"Invalid habit ID.");require(ids.add(id),"Duplicate habit ID.");clean.put(new JSONObject().put("id",id).put("label",text(h,"label",40,true)).put("archived",Boolean.TRUE.equals(h.opt("archived"))));}p.put("habitDefinitions",clean);
         }
         p.put("completed",Boolean.TRUE.equals(data.opt("completed")));return p;
     }
@@ -260,6 +260,11 @@ final class LocalStore extends SQLiteOpenHelper {
         // Grandfather old over-limit databases: edits and duplicate-only restores still work.
         require(additions==0||existing<=MAX_SAVED_FOODS-additions,"My foods is full (1000 foods). Remove saved foods before adding or importing new ones.");
     }
+    static JSONObject mergeHabitDefinitions(JSONObject previous,JSONObject incoming)throws JSONException{
+        JSONObject merged=new JSONObject(previous.toString());JSONArray old=previous.optJSONArray("habitDefinitions"),added=incoming.optJSONArray("habitDefinitions");
+        if(added==null)return merged;JSONArray defs=old==null?new JSONArray():new JSONArray(old.toString());Set<String> ids=new HashSet<>();for(int i=0;i<defs.length();i++)ids.add(defs.getJSONObject(i).getString("id"));
+        for(int i=0;i<added.length();i++){JSONObject h=added.getJSONObject(i);if(ids.add(h.getString("id")))defs.put(h);}require(defs.length()<=24,"Import would exceed 24 habits. No records were changed.");merged.put("habitDefinitions",defs);return merged;
+    }
     synchronized String importBackup(JSONObject backup) throws JSONException{
         SQLiteDatabase db=getWritableDatabase();long added;db.beginTransaction();try{
             long before=recordCount(db);
@@ -271,7 +276,7 @@ final class LocalStore extends SQLiteOpenHelper {
             for(int i=0;i<logs.length();i++)putLog(db,logs.getJSONObject(i),SQLiteDatabase.CONFLICT_IGNORE);
             for(int i=0;i<foods.length();i++)putFood(db,foods.getJSONObject(i),SQLiteDatabase.CONFLICT_IGNORE);
             if(saved!=null)for(int i=0;i<saved.length();i++){JSONObject p=saved.getJSONObject(i);putPayload(db,"saved_foods",p.getString("id"),p,SQLiteDatabase.CONFLICT_IGNORE);}
-            if(backup.has("profile")&&!getProfile().optBoolean("completed",false))putPayload(db,"preferences","profile",backup.getJSONObject("profile"),SQLiteDatabase.CONFLICT_REPLACE);
+            if(backup.has("profile")){JSONObject previous=getProfile(),incoming=backup.getJSONObject("profile");putPayload(db,"preferences","profile",previous.optBoolean("completed",false)?mergeHabitDefinitions(previous,incoming):incoming,SQLiteDatabase.CONFLICT_REPLACE);}
             if(backup.has("activityEntries")){JSONArray entries=backup.getJSONArray("activityEntries");for(int i=0;i<entries.length();i++)putActivity(db,entries.getJSONObject(i),SQLiteDatabase.CONFLICT_IGNORE);}
             added=recordCount(db)-before;db.setTransactionSuccessful();
         }finally{db.endTransaction();}

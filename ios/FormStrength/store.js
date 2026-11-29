@@ -16,7 +16,7 @@ function validate(key,o){obj(o);let p={};
   p={name:text(o,'name',40),completed:o.completed===true};optional(p,o,[['height',80,250],['startingWeight',30,250],['startingWaist',40,200],['goalWeight',30,250],['waterGoalMl',0,10000],['proteinGoalG',0,500],['age',18,100],['goalMonths',1,36],['onboardingVersion',1,1]]);
   for(const k of ['age','goalMonths'])if(p[k]!=null&&!Number.isInteger(p[k]))fail('Use whole '+k+'.');
   for(const[k,values]of Object.entries({sex:['female','male','unspecified'],goalMode:['lose','maintain','gain'],equipment:['bodyweight','dumbbells','gym']}))if(o[k]!=null){if(!values.includes(o[k]))fail('Check '+k+'.');p[k]=o[k];}
-  if(o.habitDefinitions!=null){if(!Array.isArray(o.habitDefinitions)||o.habitDefinitions.length>24)fail('Keep up to 24 habits.');const seen=new Set();p.habitDefinitions=o.habitDefinitions.map(h=>{const key=id(h);if(seen.has(key))fail('Duplicate habit ID.');seen.add(key);return{id:key,label:text(h,'label',40,true),archived:h.archived===true}});}
+  if(o.habitDefinitions!=null){if(!Array.isArray(o.habitDefinitions)||o.habitDefinitions.length>24)fail('Keep up to 24 habits.');const seen=new Set();p.habitDefinitions=o.habitDefinitions.map(h=>{const key=id(h);if(!habits.includes(key)&&!/^habit-[a-zA-Z0-9-]{1,70}$/.test(key))fail('Invalid habit ID.');if(seen.has(key))fail('Duplicate habit ID.');seen.add(key);return{id:key,label:text(h,'label',40,true),archived:h.archived===true}});}
   for(const[k,n]of [['cuisine',80],['supplements',120]])if(o[k]!=null)p[k]=text(o,k,n);return p;
  }
  if(key==='logs'){
@@ -57,7 +57,7 @@ function create(io){
  }
  function importBackup(raw){if(new TextEncoder().encode(raw).length>5*1024*1024)fail('Backup exceeds 5 MB.');const b=JSON.parse(raw);obj(b);if(![1,2,3].includes(b.formatVersion))fail('Unsupported backup format.');const next=copy();let added=0;
   for(const[key,max]of Object.entries(limits)){if(b[key]==null&&key!=='logs'&&key!=='foodEntries')continue;if(!Array.isArray(b[key])||b[key].length>max)fail('Invalid '+key+'.');const pk=key==='logs'?'day':'id';const clean=b[key].map(e=>validate(key,e));const seen=new Set(next[key].map(e=>e[pk]));for(const e of clean)if(!seen.has(e[pk])){next[key].push(e);seen.add(e[pk]);added++;}if(next[key].length>max)fail('Too many '+key+'.');}
-  if(b.profile!=null){const p=validate('profile',b.profile);if(!next.profile.completed)next.profile=p;}commit(next);return'Imported '+added+' new entries. Existing entries were kept.';
+  if(b.profile!=null){const p=validate('profile',b.profile);if(!next.profile.completed)next.profile=p;else if(p.habitDefinitions){const defs=[...(next.profile.habitDefinitions||[])],seen=new Set(defs.map(h=>h.id));for(const h of p.habitDefinitions)if(!seen.has(h.id)){defs.push(h);seen.add(h.id);}if(defs.length>24)fail('Import would exceed 24 habits. No records were changed.');next.profile.habitDefinitions=defs;}}commit(next);return'Imported '+added+' new entries. Existing entries were kept.';
  }
  return{request,importBackup};
 }
