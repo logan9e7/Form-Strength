@@ -23,7 +23,7 @@
  $('hubCamera').onclick=()=>{setFoodDate(selectedDay);openFood();};
  $('profileHealth').onclick=()=>{closeDialog('connectionSettingsDialog',true);if($('profileDialog').open){closeDialog('profileDialog');if($('profileDialog').open)return;}navigate('train');setMoveView('device');};
  const previousShake=$('logShake').onclick;$('logShake').onclick=()=>{if(habitSaving)return;closeDialog('habitsDialog',true);previousShake();};
- 
+
  $('hubReminders').onclick=()=>openDialog('reminderSettingsDialog');
  document.querySelectorAll('[data-open-sheet]').forEach(b=>b.onclick=e=>{e.preventDefault();const id=b.dataset.openSheet;openDialog(id);if(id==='reminderSettingsDialog')readCheckins();});
  // The existing Home controller opens settings sections by their old anchor IDs.
