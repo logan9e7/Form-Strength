@@ -18,3 +18,5 @@ ios/FormStrength/Info.plist
 ios/FormStrength/FormStrength.entitlements
 *.xcuserstate
 xcuserdata/
+previews/
+__pycache__/

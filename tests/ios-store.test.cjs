@@ -36,3 +36,12 @@ const full={schemaVersion:1,profile:{},logs:[],foodEntries:[],activityEntries:[]
 assert.throws(()=>fullDB.importBackup(JSON.stringify({...backup,savedFoods:[{...food,id:'one-more'}]})));assert.equal(JSON.parse(large).logs.length,0);
 req('health-snapshots','DELETE',{});assert.deepEqual(req('health-snapshots'),{entries:[]});
 console.log('iOS record service: CRUD, restart, validation, atomic errors, profile preservation, bounded merge/import passed');
+// Custom habits survive profile edits and a file-backed service restart.
+req('profile','PUT',{...req('profile').profile,habitDefinitions:[{id:'habit-reading',label:'Read',archived:false}]});
+req('logs','PUT',{day:'2026-11-29',customHabits:{'habit-reading':true},checkinSlots:{morning:true}});
+req('logs','PUT',{day:'2026-11-29',waterMl:750});db=create(io);
+assert.equal(req('logs').logs.find(l=>l.day==='2026-11-29').customHabits['habit-reading'],true);
+assert.equal(req('logs').logs.find(l=>l.day==='2026-11-29').checkinSlots.morning,true);
+assert.equal(req('profile').profile.habitDefinitions[0].label,'Read');
+assert.throws(()=>req('profile','PUT',{habitDefinitions:[{id:'same',label:'a'},{id:'same',label:'b'}]}));
+console.log('iOS custom habit and check-in preservation passed');

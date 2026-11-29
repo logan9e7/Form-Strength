@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import UserNotifications
 
 /// Only bundled main-frame content receives a bridge. Remote pages open in Safari.
-final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate {
+final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, UIDocumentPickerDelegate, UNUserNotificationCenterDelegate {
     private var web: WKWebView!
     private var index: URL!
     private var recordsURL: URL!
@@ -13,6 +13,7 @@ final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDeleg
     private var exportURL: URL?
     override func viewDidLoad() {
         super.viewDidLoad()
+        UNUserNotificationCenter.current().delegate = self
         view.backgroundColor = UIColor(red: 0.96, green: 0.97, blue: 0.99, alpha: 1)
         do {
             let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("FormStrength", isDirectory: true)
@@ -64,7 +65,7 @@ final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDeleg
           await new Promise(r=>setTimeout(r,100));
         }
         if(!window.__iosLoaded)throw Error(document.getElementById('loadErrorText').textContent||'App did not load');
-        if(document.querySelectorAll('.feature-tile').length!==12)throw Error('Missing Home tools');
+        if(document.querySelectorAll('.feature-tile').length!==9)throw Error('Missing Home tools');
         const d='2000-01-01';
         await request('/api/logs','PUT',{day:d,waterMl:250});
         await request('/api/logs','PATCH',{day:d,waterDelta:250,toggle:'sugarFree'});
@@ -107,6 +108,11 @@ final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDeleg
                 completionHandler(json(["ok": true]))
             case "status": completionHandler(json(["platform": "ios", "aiConfigured": false, "health": health.status()]))
             case "reminderStatus": completionHandler(json(reminderStatus()))
+            case "checkinSchedule": completionHandler(UserDefaults.standard.string(forKey: "checkinSchedule") ?? "{}")
+            case "destination":
+                let destination = UserDefaults.standard.string(forKey: "checkinDestination") ?? ""
+                UserDefaults.standard.removeObject(forKey: "checkinDestination")
+                completionHandler(json(["value": destination]))
             default: completionHandler(error("Unknown operation."))
             }
         } catch { completionHandler(self.error("Local records could not be read or saved. Free space or unlock the phone, then retry.")) }
@@ -146,6 +152,7 @@ final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDeleg
             guard let day = d["day"] as? String, let id = d["id"] as? String, id.count <= 80 else { return }
             health.read(day: day) { [weak self] result in var out = result; out["requestId"] = id; self?.emit("onHealthResult", out) }
         case "reminders": configureReminders(d)
+        case "configureCheckins": configureCheckins(d)
         default: break
         }
     }
@@ -193,5 +200,51 @@ final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDeleg
                 self.emit("onNativeStatus", ["message": granted ? "Reminder settings saved on this iPhone." : "Allow notifications in iPhone Settings to enable reminders."])
             }
         }
+    }
+
+    private func configureCheckins(_ d: [String: Any]) {
+        guard let value = d["value"] as? String, value.utf8.count <= 1000,
+              let raw = value.data(using: .utf8), let config = (try? JSONSerialization.jsonObject(with: raw)) as? [String: [String: Any]] else {
+            emit("onCheckinSchedule", ["error": "Invalid schedule."]); return
+        }
+        for slot in ["morning", "evening", "night"] {
+            guard let row = config[slot], row["enabled"] is Bool, let time = row["time"] as? String,
+                  time.range(of: "^(?:[01][0-9]|2[0-3]):[0-5][0-9]$", options: .regularExpression) != nil else {
+                emit("onCheckinSchedule", ["error": "Choose valid local times."]); return
+            }
+        }
+        let center = UNUserNotificationCenter.current()
+        if !["morning", "evening", "night"].contains(where: { config[$0]?["enabled"] as? Bool == true }) {
+            UserDefaults.standard.set(value, forKey: "checkinSchedule")
+            center.removePendingNotificationRequests(withIdentifiers: ["morning", "evening", "night"].flatMap { ["checkin_" + $0, "checkin_" + $0 + "_snooze"] })
+            emit("onCheckinSchedule", ["message": "Daily check-in notifications are off."]); return
+        }
+        center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, _ in
+            guard let self = self else { return }
+            UserDefaults.standard.set(value, forKey: "checkinSchedule")
+            center.setNotificationCategories([UNNotificationCategory(identifier: "FS_CHECKIN", actions: [UNNotificationAction(identifier: "FS_SNOOZE", title: "Snooze 15 min", options: [])], intentIdentifiers: [])])
+            for slot in ["morning", "evening", "night"] {
+                let id = "checkin_" + slot
+                center.removePendingNotificationRequests(withIdentifiers: [id, id + "_snooze"])
+                guard granted, let row = config[slot], row["enabled"] as? Bool == true, let time = row["time"] as? String else { continue }
+                let parts = time.split(separator: ":").compactMap { Int($0) }
+                let content = UNMutableNotificationContent(); content.title = slot.capitalized + " check-in"; content.body = "Review today’s habits and measurements when it suits you."; content.sound = .default; content.categoryIdentifier = "FS_CHECKIN"; content.userInfo = ["checkin": true]
+                center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: parts[0], minute: parts[1]), repeats: true))) { error in
+                    if error != nil { self.emit("onCheckinSchedule", ["error": "A check-in could not be scheduled. Retry in Reminders."]) }
+                }
+            }
+            self.emit("onCheckinSchedule", ["message": granted ? "Check-in times saved on this iPhone." : "Times saved. Allow notifications in iPhone Settings to enable delivery."])
+        }
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        guard response.notification.request.content.userInfo["checkin"] as? Bool == true else { completionHandler(); return }
+        if response.actionIdentifier == "FS_SNOOZE" {
+            let content = response.notification.request.content.mutableCopy() as! UNMutableNotificationContent
+            center.add(UNNotificationRequest(identifier: response.notification.request.identifier + "_snooze", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 900, repeats: false)))
+        } else {
+            UserDefaults.standard.set("checkin", forKey: "checkinDestination")
+            DispatchQueue.main.async { [weak self] in self?.resume() }
+        }
+        completionHandler()
     }
 }

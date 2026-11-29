@@ -57,6 +57,10 @@ final class LocalStore extends SQLiteOpenHelper {
         for(String key:new String[]{"sex","goalMode","equipment"})if(data.has(key)&&!data.isNull(key)){String value=text(data,key,20,true);require(value.matches(key.equals("sex")?"female|male|unspecified":key.equals("goalMode")?"lose|maintain|gain":"bodyweight|dumbbells|gym"),"Check "+key+".");p.put(key,value);}
         for(String key:new String[]{"cuisine","supplements"})if(data.has(key)&&!data.isNull(key))p.put(key,text(data,key,key.equals("cuisine")?80:120,false));
         if(data.has("onboardingVersion")&&!data.isNull("onboardingVersion")){double version=number(data,"onboardingVersion",1,1);p.put("onboardingVersion",version);}
+        if(data.has("habitDefinitions")){
+            JSONArray defs=data.getJSONArray("habitDefinitions");require(defs.length()<=24,"Keep up to 24 habits.");JSONArray clean=new JSONArray();Set<String> ids=new HashSet<>();
+            for(int i=0;i<defs.length();i++){JSONObject h=defs.getJSONObject(i);String id=foodId(h);require(ids.add(id),"Duplicate habit ID.");clean.put(new JSONObject().put("id",id).put("label",text(h,"label",40,true)).put("archived",Boolean.TRUE.equals(h.opt("archived"))));}p.put("habitDefinitions",clean);
+        }
         p.put("completed",Boolean.TRUE.equals(data.opt("completed")));return p;
     }
     static JSONObject savedFood(JSONObject data) throws JSONException {
@@ -98,6 +102,8 @@ final class LocalStore extends SQLiteOpenHelper {
         String[] checks={"workout","posture","walk","protein","vegetables","sugarFree","proteinShake"};
         for(String k:checks)p.put(k,Boolean.TRUE.equals(data.opt(k)));
         String session=text(data,"session",1,false);if(!session.matches("[ABC]"))session="A";
+        if(data.has("customHabits")){JSONObject custom=data.getJSONObject("customHabits");require(custom.length()<=24,"Too many custom habits.");JSONObject clean=new JSONObject();java.util.Iterator<String> it=custom.keys();while(it.hasNext()){String k=it.next();require(k.matches("habit-[a-zA-Z0-9-]{1,70}")&&custom.get(k) instanceof Boolean,"Invalid custom habit.");clean.put(k,custom.getBoolean(k));}p.put("customHabits",clean);}
+        if(data.has("checkinSlots")){JSONObject v=data.getJSONObject("checkinSlots"),clean=new JSONObject();for(String k:new String[]{"morning","evening","night"})if(v.has(k)){require(v.get(k) instanceof Boolean,"Invalid check-in status.");clean.put(k,v.getBoolean(k));}p.put("checkinSlots",clean);}
         p.put("session",session);p.put("notes",text(data,"notes",1500,false));return p;
     }
     static JSONObject patchLog(JSONObject existing,JSONObject change) throws JSONException {
@@ -161,7 +167,7 @@ final class LocalStore extends SQLiteOpenHelper {
             if(method.equals("GET"))return new JSONObject().put("profile",getProfile());
             require(method.equals("PUT"),"Invalid operation.");require(body!=null&&body.length()<=4000,"Profile too large.");
             JSONObject input=new JSONObject(body),previous=getProfile();
-            for(String key:new String[]{"age","sex","goalMode","goalMonths","cuisine","equipment","supplements","onboardingVersion"})if(!input.has(key)&&previous.has(key))input.put(key,previous.get(key));
+            for(String key:new String[]{"age","sex","goalMode","goalMonths","cuisine","equipment","supplements","onboardingVersion","habitDefinitions"})if(!input.has(key)&&previous.has(key))input.put(key,previous.get(key));
             JSONObject p=profile(input);putPayload(getWritableDatabase(),"preferences","profile",p,SQLiteDatabase.CONFLICT_REPLACE);return new JSONObject().put("profile",p);
         }
         if(path.equals("/api/saved-foods")) {
@@ -186,7 +192,7 @@ final class LocalStore extends SQLiteOpenHelper {
             JSONObject patched=patchLog(current,data);putLog(db,patched,SQLiteDatabase.CONFLICT_REPLACE);return new JSONObject().put("entry",patched);
         }
         require(method.equals("PUT"),"Invalid operation.");
-        if(isLog)try(Cursor c=db.query("daily_logs",new String[]{"payload"},"day=?",new String[]{day(data)},null,null,null,"1")){if(c.moveToFirst()){JSONObject old=new JSONObject(c.getString(0));for(String key:new String[]{"workoutActiveSeconds","workoutBreakSeconds"})if(!data.has(key)&&old.has(key))data.put(key,old.get(key));}}
+        if(isLog)try(Cursor c=db.query("daily_logs",new String[]{"payload"},"day=?",new String[]{day(data)},null,null,null,"1")){if(c.moveToFirst()){JSONObject old=new JSONObject(c.getString(0));for(String key:new String[]{"workoutActiveSeconds","workoutBreakSeconds","customHabits","checkinSlots"})if(!data.has(key)&&old.has(key))data.put(key,old.get(key));}}
         JSONObject p=isLog?log(data):food(data);
         if(isLog)putLog(db,p,SQLiteDatabase.CONFLICT_REPLACE);else putFood(db,p,SQLiteDatabase.CONFLICT_REPLACE);
         return new JSONObject().put("ok",true).put("entry",p);

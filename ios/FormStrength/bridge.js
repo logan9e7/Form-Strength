@@ -9,6 +9,8 @@ window.AndroidStore={
  connectionStatus:()=>JSON.stringify(call('status')),
  exportBackup:value=>post('export',{value}),importBackup:()=>post('import'),exit(){},
  connectHealth:()=>post('connectHealth'),healthSettings:()=>post('healthSettings'),readHealth:(day,id)=>post('readHealth',{day,id}),
+ checkinSchedule:()=>JSON.stringify(call('checkinSchedule')),configureCheckins:value=>post('configureCheckins',{value}),
+ consumeLaunchDestination:()=>call('destination').value,
  reminderStatus:()=>JSON.stringify(call('reminderStatus')),
  configureReminders:(water,walk,windup)=>post('reminders',{water,walk,windup})
 };
@@ -20,7 +22,7 @@ window.onIOSImport=event=>{
 // randomUUID is not exposed on all file origins. Never use Math.random for IDs.
 if(!crypto.randomUUID)crypto.randomUUID=()=>{const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;return [...a].map((n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('')};
 document.addEventListener('DOMContentLoaded',()=>{
- const unavailable=['configureGemini','askGemini','captureMeal','hubCamera'];
+ const unavailable=['configureGemini','askGemini','captureMeal'];
  const rename=()=>{
   for(const id of unavailable){const e=document.getElementById(id);if(e&&!e.disabled)e.disabled=true;}
 
@@ -28,7 +30,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
  const observer=new MutationObserver(rename);observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled']});rename();
  for(const id of unavailable){const e=document.getElementById(id);if(e){e.disabled=true;e.title='Optional Gemini and meal photos are not available in this iOS build.';}}
- for(const id of ['geminiConnectionStatus','cameraStatus','hubCameraStatus']){const e=document.getElementById(id);if(e)e.textContent='Not available in this iOS build. Offline meal estimates work.';}
+ for(const id of ['geminiConnectionStatus','cameraStatus']){const e=document.getElementById(id);if(e)e.textContent='Not available in this iOS build. Offline meal estimates work.';}
  document.getElementById('healthMessage').insertAdjacentHTML('afterend','<p class="micro">iOS keeps read-permission decisions private. “Access requested” means the permission screen completed; it does not confirm access. Empty readings may mean no data or declined access. Total energy requires both active and resting energy; distance is walking/running distance.</p>');
 });
 })();
