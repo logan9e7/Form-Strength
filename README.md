@@ -100,3 +100,7 @@ Optional development browser smoke: `BROWSER_EXECUTABLE=/path/to/chrome-headless
 API 36 candidate with corrected text/photo privacy disclosures. Build the signed AAB with `bash scripts/build-bundle.sh` after setting the existing signing variables and `BUNDLETOOL_JAR`. See `docs/play-store/RELEASE_CHECKLIST.md`. A validated bundle is packaging evidence, not device QA, Play acceptance or publication.
 
 `home-hub.js` owns Home shortcuts and user-section tabs; existing controllers still own persistence and feature logic. Optional browser acceptance: `NODE_PATH=/path/to/playwright/node_modules BROWSER_EXECUTABLE=/path/to/chrome-headless-shell node tests/home-hub-browser.cjs`. It uses synthetic localStorage records, not Android SQLite.
+
+## iPhone / iPad app
+
+The native iOS companion lives in [`ios/`](ios/README.md). It reuses the bundled offline interface with Swift storage, Apple Health, Files backup/import and local reminders. Generate the Xcode project on a Mac using the instructions there. iOS signing and device validation are separate from Android releases; Gemini/photo estimates are not yet enabled on iOS.

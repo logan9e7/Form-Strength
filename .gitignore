@@ -9,3 +9,12 @@ signing-config.json
 *.db-wal
 node_modules/
 .openai/
+
+# Generated iOS resources and local signing/build state
+ios/FormStrength/Web/
+ios/FormStrength.xcodeproj/
+ios/build/
+ios/FormStrength/Info.plist
+ios/FormStrength/FormStrength.entitlements
+*.xcuserstate
+xcuserdata/
