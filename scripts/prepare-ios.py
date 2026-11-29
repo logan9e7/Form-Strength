@@ -39,4 +39,7 @@ for asset in out.glob('*.js'):
     if asset.name == 'iterations.js':
         js = js.replace("document.addEventListener('visibilitychange',", "document.addEventListener('nativepause',()=>{if(player){account();player.running=false;paintPlayer();}});document.addEventListener('visibilitychange',")
     asset.write_text(js)
+# Keep form controls at 16px to avoid Safari focus zoom on iPhone.
+css = out / 'theme.css'
+with css.open('a') as f: f.write('\n/* iPhone form controls */\ninput,select,textarea{font-size:16px}\n')
 print('Prepared iOS bundled Web resources')

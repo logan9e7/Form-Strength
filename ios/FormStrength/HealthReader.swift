@@ -26,7 +26,8 @@ final class HealthReader {
         }
     }
     func read(day: String, completion: @escaping ([String: Any]) -> Void) {
-        let calendar = Calendar.current
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
         let format = DateFormatter(); format.locale = Locale(identifier: "en_US_POSIX"); format.calendar = calendar; format.timeZone = calendar.timeZone; format.dateFormat = "yyyy-MM-dd"; format.isLenient = false
         guard day.count == 10, let start = format.date(from: day), format.string(from: start) == day,
               start <= Date(), let end = calendar.date(byAdding: .day, value: 1, to: start),
@@ -67,7 +68,10 @@ final class HealthReader {
         group.notify(queue: .main) {
             if let active = metrics["active"]?["value"] as? Double, let basal = metrics["basal"]?["value"] as? Double {
                 metrics["total"] = metric(active + basal, nil)
-            } else { metrics["total"] = metric(nil, nil) }
+            } else {
+                let failed = ["active", "basal"].contains { metrics[$0]?["state"] as? String == "error" }
+                metrics["total"] = metric(nil, failed ? NSError(domain: "HealthRead", code: 1) : nil)
+            }
             metrics.removeValue(forKey: "basal")
             for key in ["active", "total", "steps", "distance", "sleep"] where metrics[key] == nil { metrics[key] = metric(nil, nil) }
             completion(["day": day, "zone": zone, "readAt": now, "periodStart": iso.string(from: start), "periodEnd": iso.string(from: end), "sleepStart": iso.string(from: sleepStart), "sleepEnd": iso.string(from: noon), "metrics": metrics])
