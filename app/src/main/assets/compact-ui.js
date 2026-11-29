@@ -37,7 +37,7 @@
  function readCheckins(){try{if(typeof AndroidStore.checkinSchedule==='function'){const d=JSON.parse(AndroidStore.checkinSchedule());for(const k of ['morning','evening','night']){if(d[k]){$(k+'Enabled').checked=!!d[k].enabled;$(k+'Time').value=d[k].time;}}showMessage('checkinScheduleStatus',d.message||'Local-time reminders. Delivery follows your device notification settings.');}else showMessage('checkinScheduleStatus','Install the new app build to configure scheduled check-ins.');}catch(e){showMessage('checkinScheduleStatus','Could not read the schedule. Reopen this sheet to retry.',true);}}
  $('checkinScheduleForm').onsubmit=e=>{e.preventDefault();const d={};for(const k of ['morning','evening','night'])d[k]={enabled:$(k+'Enabled').checked,time:$(k+'Time').value};if(typeof AndroidStore.configureCheckins!=='function'){showMessage('checkinScheduleStatus','This app build does not support the new schedule.',true);return;}AndroidStore.configureCheckins(JSON.stringify(d));};
  window.onCheckinSchedule=d=>{showMessage('checkinScheduleStatus',d.error||d.message||'Check-in times saved.',!!d.error);};
- 
+
  const originalRender=render;render=function(){originalRender();renderCompactHabits();$('hubCameraStatus').textContent='Type a meal or enter label values';if(window.pendingCheckinLaunch&&logsLoaded){window.pendingCheckinLaunch=false;changeDay(localDay());openLog();}const log=logs.find(l=>l.day===selectedDay);$('hubWater').dataset.count=log?.waterMl!=null?rounded(log.waterMl)+' ml':'Not logged';};
  // Notification destinations always refer to today, independent of a historic selection.
  const previousDestination=AndroidStore.consumeLaunchDestination;

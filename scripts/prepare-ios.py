@@ -28,6 +28,7 @@ s = s.replace('Connect your key using the Android dialog, encrypted on this phon
 s = s.replace('Your own Google AI Studio key is entered in an Android dialog, encrypted on this phone and excluded from backups. You approve each meal sent to Google. API charges and availability depend on your project.', 'Gemini and meal photos are not available in this iOS build. Use offline meal estimates or label values.')
 s = s.replace('Remove your Gemini key through Connections; revoke read access in the Health app.', 'Revoke read access in the Health app.')
 s = s.replace('an iPhone with Apple Health required.', 'Requires an iPhone with Apple Health.')
+s = re.sub(r'<p class="hint">Your records stay in.*?</p>', '<p class="hint">Your records stay in a private, protected local file on this iPhone. No app account, ads, analytics or server uploads. Core logging works offline. The records folder is excluded from automatic cloud backup. Health readings stay in memory and are excluded from exported files. Gemini and meal photos are unavailable in this iOS build. Delete the app to remove local records; offloading keeps them. Exported files are separate copies.</p>', s)
 p.write_text(s)
 # Apply platform terminology only to generated copies, preserving Android source.
 for asset in out.glob('*.js'):
