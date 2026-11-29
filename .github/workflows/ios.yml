@@ -1,0 +1,45 @@
+name: iOS simulator build
+on:
+  pull_request:
+    paths: ['ios/**', 'app/src/main/assets/**', 'scripts/prepare-ios.py', 'tests/ios-store.test.cjs', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test && node tests/ios-store.test.cjs
+      - run: python3 scripts/prepare-ios.py
+      - run: brew install xcodegen
+      - run: cd ios && xcodegen generate
+      - run: xcodebuild -project ios/FormStrength.xcodeproj -scheme FormStrength -sdk iphonesimulator -configuration Debug -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build
+      - name: Launch bundled interface in iPhone simulator
+        timeout-minutes: 4
+        run: |
+          DEVICE=$(xcrun simctl create FormStrengthSmoke com.apple.CoreSimulator.SimDeviceType.iPhone-16)
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" ios/build/Build/Products/Debug-iphonesimulator/FormStrength.app
+          SIMCTL_CHILD_FS_SMOKE_TEST=1 xcrun simctl launch "$DEVICE" com.logan.formstrength
+          DATA_DIR=$(xcrun simctl get_app_container "$DEVICE" com.logan.formstrength data)
+          for i in {1..30}; do
+            if test -f "$DATA_DIR/tmp/ios-smoke.txt"; then break; fi
+            sleep 1
+          done
+          cat "$DATA_DIR/tmp/ios-smoke.txt"
+          grep -q '^PASS:' "$DATA_DIR/tmp/ios-smoke.txt"
+          xcrun simctl io "$DEVICE" screenshot ios/build/ios-home.png
+          xcrun simctl shutdown "$DEVICE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FormStrength-iOS-simulator
+          path: |
+            ios/build/Build/Products/Debug-iphonesimulator/FormStrength.app
+            ios/build/ios-home.png
