@@ -20,6 +20,7 @@ jobs:
       - run: cd ios && xcodegen generate
       - run: xcodebuild -project ios/FormStrength.xcodeproj -scheme FormStrength -sdk iphonesimulator -configuration Debug -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build
       - name: Launch bundled interface in iPhone simulator
+        timeout-minutes: 4
         run: |
           DEVICE=$(xcrun simctl create FormStrengthSmoke com.apple.CoreSimulator.SimDeviceType.iPhone-16)
           xcrun simctl boot "$DEVICE"
@@ -36,6 +37,7 @@ jobs:
           xcrun simctl io "$DEVICE" screenshot ios/build/ios-home.png
           xcrun simctl shutdown "$DEVICE"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: FormStrength-iOS-simulator
           path: |

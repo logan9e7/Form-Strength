@@ -35,7 +35,7 @@ Unsigned simulator command:
 xcodebuild -project ios/FormStrength.xcodeproj -scheme FormStrength -sdk iphonesimulator -configuration Debug -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build
 ```
 
-Run from repository root. The GitHub workflow runs this build on macOS and uploads the simulator `.app`. That artifact cannot install on a physical iPhone. Xcode's Archive → Distribute App with your Apple Developer team is needed for TestFlight/App Store; an Android AAB cannot supply this signing.
+Run from repository root. The GitHub workflow runs this build on macOS, then attempts a bounded simulator launch/bridge check and uploads the simulator `.app`. A compile success alone does not establish launch success; inspect the separate simulator step. That artifact cannot install on a physical iPhone. Xcode's Archive → Distribute App with your Apple Developer team is needed for TestFlight/App Store; an Android AAB cannot supply this signing.
 
 ## Release gates
 
