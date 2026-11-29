@@ -37,6 +37,8 @@ function validate(key,o){obj(o);let p={};
 function create(io){
  const raw=io.read();let state=raw?JSON.parse(raw):{schemaVersion:1,profile:{},logs:[],foodEntries:[],savedFoods:[],activityEntries:[]};
  if(state.schemaVersion!==1||!state.profile||Object.keys(limits).some(k=>!Array.isArray(state[k])))fail('Local records could not be read. Restore a backup before continuing.');
+ for(const[key,max]of Object.entries(limits)){if(state[key].length>max)fail('Local record capacity exceeded.');state[key]=state[key].map(e=>validate(key,e));}
+ if(Object.keys(state.profile).length)state.profile=validate('profile',state.profile);
  const commit=next=>{io.write(JSON.stringify(next));state=next};
  const copy=()=>JSON.parse(JSON.stringify(state));
  function request(path,method='GET',body=''){

@@ -55,6 +55,33 @@ final class TrackerController: UIViewController, WKUIDelegate, WKNavigationDeleg
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = action.request.url, ["https", "http"].contains(url.scheme ?? "") { UIApplication.shared.open(url) }; return nil
     }
+    #if DEBUG
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard ProcessInfo.processInfo.environment["FS_SMOKE_TEST"] == "1" else { return }
+        let script = """
+        for(let i=0;i<100&&!window.__iosLoaded;i++){
+          if(typeof logsLoaded!=='undefined'&&logsLoaded&&foodLoaded&&profileLoaded){window.__iosLoaded=true;break;}
+          await new Promise(r=>setTimeout(r,100));
+        }
+        if(!window.__iosLoaded)throw Error(document.getElementById('loadErrorText').textContent||'App did not load');
+        if(document.querySelectorAll('.feature-tile').length!==12)throw Error('Missing Home tools');
+        const d='2000-01-01';
+        await request('/api/logs','PUT',{day:d,waterMl:250});
+        await request('/api/logs','PATCH',{day:d,waterDelta:250,toggle:'sugarFree'});
+        const log=(await request('/api/logs')).logs.find(e=>e.day===d);
+        if(log.waterMl!==500||!log.sugarFree)throw Error('Native persistence failed');
+        await request('/api/logs','DELETE',{day:d});
+        if(!document.getElementById('captureMeal').disabled)throw Error('Unavailable camera enabled');
+        return 'passed: bundled WebKit launch, Home tools, native protected record CRUD and disabled camera';
+        """
+        webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+            let text: String
+            switch result { case .success(let value): text = "PASS: \(value)"; case .failure(let error): text = "FAIL: \(error)" }
+            let output = FileManager.default.temporaryDirectory.appendingPathComponent("ios-smoke.txt")
+            try? Data(text.utf8).write(to: output)
+        }
+    }
+    #endif
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         guard let index = index else { return }
         webView.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
