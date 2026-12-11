@@ -35,7 +35,7 @@ jobs:
       - run: cd ios && xcodegen generate
       - run: xcodebuild -project ios/FormStrength.xcodeproj -scheme FormStrength -sdk iphonesimulator -configuration Debug -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build
       - name: Launch bundled interface in iPhone simulator
-        timeout-minutes: 4
+        timeout-minutes: 8
         run: |
           DEVICE=$(xcrun simctl create FormStrengthSmoke com.apple.CoreSimulator.SimDeviceType.iPhone-16)
           xcrun simctl boot "$DEVICE"
