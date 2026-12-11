@@ -1,8 +1,14 @@
 # Form & Strength — offline Android companion
 
-**1.8.0 · version code 16**. Daily food, protein, water, habits and strength routines in an offline Android app. Bundled web UI inside an Android WebView; native SQLite stores all records. No app account, analytics or ads. Core logging works offline. Optional Gemini uses native HTTPS only after the user approves a meal; optional Health Connect reads supported device data.
+**1.9.1 · version code 18**. Daily food, protein, water, habits and strength routines in an offline Android app. Bundled web UI inside an Android WebView; native SQLite stores all records. No app account, analytics or ads. Core logging works offline. Optional Gemini uses native HTTPS only after the user approves a meal; optional Health Connect reads supported device data.
 
-## New in 1.8
+## Current release and maintenance
+
+The current release source has five tabs: Home, Movement, Food, Progress and You. Home has nine shortcuts and quick meal/activity logging. Custom gym sessions support exercises, sets, reps or duration, optional weight, rest and notes. Android's adaptive launcher uses the new logo. See [1.9.1 release notes](docs/releases/1.9.1.md).
+
+Features are frozen for maintenance. The tester and fixer exchange reproducible findings, minimal fixes and independent retest evidence. See [maintenance handover](docs/maintenance/2026-12-11.md) for this cycle's exact baseline and unexecuted regression checks. Draft patches are not release artifacts. The 1.9.1 APK/AAB previously built remain unchanged until a tested new release is signed.
+
+## New in 1.8 (historical)
 
 - Home toolkit: 12 shortcuts for meals, workouts, activities, water, all seven habits, check-in, progress, saved portions, meal camera, Health Connect, reminders and user settings.
 - You: Overview, Trends and Settings tabs, editable personal details and goals, direct access to connections, backups and published legal pages.
