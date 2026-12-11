@@ -2,6 +2,7 @@
 function gymSessionName(id,fallback){return (profile.gymSessions||[]).find(s=>s.id===id)?.name||fallback||(['A','B','C'].includes(id)?'Full body · '+id:'Custom session');}
 (() => {
  let draft=[],gymDirty=false,gymSaving=false,sessionFingerprint=null;
+ $('gymSessionDialog').addEventListener('close',()=>{gymDirty=false;});
  const originalDirty=isDirty,originalBusy=isBusy;isDirty=id=>id==='gymSessionDialog'?gymDirty:originalDirty(id);isBusy=id=>id==='gymSessionDialog'?gymSaving:originalBusy(id);
  function definitions(){return profile.gymSessions||[];}
  const originalSession=session;session=function(id){if(!workouts[id])id='A';originalSession(id);$('gymSessionSelect').value=id;const custom=definitions().find(s=>s.id===id);$('editGymSession').disabled=!custom;$('startGuidedWorkout').disabled=!!custom?.archived;$('recordWorkout').disabled=!!custom?.archived;};

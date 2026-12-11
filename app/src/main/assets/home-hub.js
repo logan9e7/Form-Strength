@@ -10,7 +10,7 @@
  });
  document.querySelectorAll('.feature-icon[data-icon]').forEach(el => el.innerHTML=icon(el.dataset.icon));
  let userView='overview';
- const userViews=['overview','trends','settings'];
+ const userViews=['overview','settings'];
  function setUserView(view, focus=false) {
   userView=userViews.includes(view)?view:'overview';
   for(const name of userViews) {
@@ -30,7 +30,7 @@
   tab.onclick=()=>setUserView(tab.dataset.userView);
   tab.onkeydown=e=>{
    const index=userViews.indexOf(tab.dataset.userView);
-   const next=e.key==='ArrowRight'?(index+1)%3:e.key==='ArrowLeft'?(index+2)%3:e.key==='Home'?0:e.key==='End'?2:null;
+   const next=e.key==='ArrowRight'?(index+1)%userViews.length:e.key==='ArrowLeft'?(index+userViews.length-1)%userViews.length:e.key==='Home'?0:e.key==='End'?userViews.length-1:null;
    if(next!==null){e.preventDefault();setUserView(userViews[next],true);}
   };
  });
