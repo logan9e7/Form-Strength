@@ -17,6 +17,12 @@ assert.equal(await page.evaluate(()=>document.activeElement.id),'userOverviewTab
 await page.locator('.bottom-nav [data-tab="train"]').click();
 await page.locator('#newGymSession').click();
 await page.locator('#gymSessionName').fill('Discard this draft');
+page.removeAllListeners('dialog');
+page.once('dialog',d=>d.dismiss());
+await page.locator('[data-close="gymSessionDialog"]').click();
+assert.equal(await page.locator('#gymSessionDialog').evaluate(n=>n.open),true,'Cancelled discard keeps the gym editor open');
+assert.equal(await page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;}),true,'Cancelled discard preserves the unsaved draft');
+page.on('dialog',d=>d.accept());
 await page.locator('[data-close="gymSessionDialog"]').click();
 await page.locator('#gymSessionDialog').waitFor({state:'hidden'});
 await page.waitForTimeout(0);
