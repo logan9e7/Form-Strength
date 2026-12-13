@@ -1,14 +1,20 @@
 # Form & Strength — offline Android companion
 
-**1.7.0 · version code 14**. Daily food, protein, water, habits and strength routines in an offline Android app. Bundled web UI inside an Android WebView; native SQLite stores all records. No app account, analytics or ads. Core logging works offline. Optional Gemini uses native HTTPS only after the user approves a meal; optional Health Connect reads supported device data.
+**1.9.2 · version code 19 · release candidate**. Daily food, protein, water, habits and strength routines in an offline Android app. Bundled web UI inside an Android WebView; native SQLite stores all records. No app account, analytics or ads. Core logging works offline. Optional Gemini uses native HTTPS only after the user approves a meal; optional Health Connect reads supported device data.
 
 ## Install as an update
 
 1. In the current app, use Profile → Backup & restore → Back up to a file. In older versions the backup button is directly in Profile.
-2. Download and open `Form-Strength-1.7.0.apk` on your Android phone. Tap **Update**, without uninstalling.
+2. Once a verified signed release is available, open its APK and tap **Update**, without uninstalling. The current diagnostic unsigned artifacts cannot be installed as an update.
 3. Open Profile to set your own starting measurements and optional goals. All fields are optional. Existing check-ins and meals remain intact.
 
-Application ID `com.logan.formstrength` and the original signing key are unchanged. Android 8.0+ with a current System WebView is supported by the build. Device installation and native runtime behavior remain unverified; see `ANDROID_TEST_REPORT.md`.
+Application ID remains `com.logan.formstrength`. Release signing must use the original key; secure signing access is currently unavailable. Android 8.0+ with a current System WebView is supported by the build. Device installation and native runtime behavior remain unverified; see `ANDROID_TEST_REPORT.md`.
+
+## Current Android candidate
+
+This integration retains the existing five-tab WebView interface, custom gym sessions and history, local habits/check-in reminders and launcher icon fixes from the reviewed 1.9.1 stack. Maintenance fixes preserve completed session names, clear confirmed discarded drafts and keep You keyboard navigation on visible tabs. Existing food, water, Health Connect, backup and Gemini flows remain.
+
+The Android-only branch is based on main and includes no iOS source or iOS workflow. Existing iOS source/version and its packaged interface remain frozen on [the preparation branch](https://github.com/logan9e7/Form-Strength/tree/release/android-deadline-2026-12-13/ios). See [release readiness](docs/releases/1.9.2.md) for actual checks and outstanding signing/device/upload gates. Source integration is not deployment.
 
 ## New in 1.6
 
@@ -62,12 +68,12 @@ Schema version 5 adds an activity-date index and enforces saved-food capacity tr
 
 ## Build and checks
 
-Dependencies: Java 21, ECJ 3.40.0, Android API 36 platform, Build Tools 36.0.0, Python 3; no Gradle dependencies. Targets API 35, minimum API 26.
+Dependencies: Java 21, ECJ 3.33.0, Android API 36 platform, Build Tools 36.0.0, Python 3; no Gradle dependencies. Targets API 36, minimum API 26.
 
 Official downloads:
 - https://dl.google.com/android/repository/platform-36_r02.zip
 - https://dl.google.com/android/repository/build-tools_r36_linux.zip
-- https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.40.0/ecj-3.40.0.jar
+- https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.33.0/ecj-3.33.0.jar
 - Native JVM validation also uses https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar
 
 Set `ANDROID_PLATFORM_JAR`, `ANDROID_BUILD_TOOLS`, `ECJ_JAR`. For the installable release also set `APK_KEYSTORE` and `APK_KEYSTORE_PASSWORD` securely; `APK_KEY_ALIAS` defaults to `form-strength`. `APK_KEY_PASSWORD` optionally supplies a separate private-key password and otherwise uses the store password. Run `bash scripts/build.sh`. Never commit signing keys or passwords. Increment manifest version code/name for each distributed release; output naming follows the manifest. Optional `APK_VERSION_NAME` / `APK_VERSION_CODE` guards must match it. `APK_OUTPUT_NAME` can select a safe `.apk` basename inside `outputs/`.

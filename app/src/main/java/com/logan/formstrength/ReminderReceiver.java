@@ -10,13 +10,13 @@ public final class ReminderReceiver extends BroadcastReceiver {
         final PendingResult result=goAsync();
         new Thread(()->{try{
             if(ReminderScheduler.ALARM.equals(action)){
-                String kind=intent.getStringExtra("kind");if(!valid(kind))return;
+                String kind=intent.getStringExtra("kind");if(kind!=null&&kind.startsWith("checkin_")){if(intent.getBooleanExtra("snoozeCheckin",false))CheckinReminders.snooze(app,kind);else try{CheckinReminders.deliver(app,kind);}finally{CheckinReminders.schedule(app,kind);}return;}if(!valid(kind))return;
                 try{ReminderScheduler.deliver(app,kind);}finally{ReminderScheduler.schedule(app,kind);}
             }else if(ReminderScheduler.LOG.equals(action)){
                 String kind=intent.getStringExtra("kind");if(!"water".equals(kind)&&!"walk".equals(kind))return;
                 try(LocalStore store=new LocalStore(app)){store.applyReminderAction(kind,intent.getStringExtra("token"),intent.getStringExtra("day"));}
                 ReminderScheduler.cancelNotification(app,kind);
-            }else ReminderScheduler.reschedule(app);
+            }else {ReminderScheduler.reschedule(app);CheckinReminders.reschedule(app);}
         }catch(Exception ignored){/* No synthetic record or success notification on failure. */}finally{result.finish();}},"form-strength-reminders").start();
     }
     private static boolean valid(String kind){return "water".equals(kind)||"walk".equals(kind)||"windup".equals(kind);}

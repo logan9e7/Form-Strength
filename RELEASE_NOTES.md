@@ -1,3 +1,11 @@
+# 1.9.2 — Android maintenance candidate
+
+- Preserve the current five-tab interface, custom gym sessions, local habits/check-in reminders and corrected launcher icon.
+- Keep You keyboard navigation on visible Overview/Settings tabs, clear a confirmed discarded gym draft, and preserve completed routine names during unrelated historical check-in edits.
+- Android versionCode 19; existing package retained. iOS remains unchanged on its frozen preparation branch.
+
+Unsigned diagnostic packaging is not a signed release or deployment. Signing, installation/upgrade, live Health Connect, notification/lifecycle checks and authorized publishing remain outstanding. See docs/releases/1.9.2.md.
+
 # 1.7.0 — three PDF iterations
 
 - New Daily Goal home, local-only onboarding with optional resting estimate, Workout/Food transitions, top Back and You review/settings.
