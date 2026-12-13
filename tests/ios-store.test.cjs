@@ -1,5 +1,14 @@
 const assert=require('node:assert/strict');
-const {create}=require('../ios/FormStrength/store.js');
+// Load the unchanged iOS service with its frozen platform dependency.
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const iosModule={exports:{}};
+vm.runInThisContext('(function(module,exports,require){'+fs.readFileSync(path.join(__dirname,'../ios/FormStrength/store.js'),'utf8')+'\n})',{filename:'ios/FormStrength/store.js'})(iosModule,iosModule.exports,name=>{
+  assert.equal(name,'../../app/src/main/assets/gym-core.js');
+  return require('../ios/frozen-web/gym-core.js');
+ });
+const {create}=iosModule.exports;
 let disk='',failure=false;
 const io={read:()=>disk,write:value=>{if(failure)throw Error('Disk full');disk=value}};
 let db=create(io);
